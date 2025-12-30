@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexGen P2P | Secure Multi-Wallet Exchange</title>
+    <style>
+        :root { --p: #0052ff; --bg: #f4f7f9; --green: #0ecb81; --red: #f6465d; --dark: #0b0e11; --gold: #f0b90b; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; color: #1e2329; }
+        .hidden { display: none !important; }
+        header { background: var(--dark); color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+        .card { background: white; border-radius: 12px; padding: 25px; border: 1px solid #eaecef; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .btn { padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; transition: 0.2s; }
+        .btn-p { background: var(--p); color: white; }
+        .btn-action { background: var(--green); color: white; padding: 6px 12px; font-size: 11px; border-radius: 4px; border: none; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 12px; background: #fafafa; border-bottom: 1px solid #eee; color: #707a8a; }
+        td { padding: 12px; border-bottom: 1px solid #eee; }
+        .chat-box { height: 250px; overflow-y: auto; border: 1px solid #eee; padding: 10px; margin-bottom: 10px; background: #f9f9f9; border-radius: 8px; display: flex; flex-direction: column; }
+        .msg { margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; max-width: 80%; font-size: 12px; }
+        .msg-me { background: var(--p); color: white; align-self: flex-end; }
+        .msg-them { background: #fff; border: 1px solid #ddd; align-self: flex-start; }
+        .dot { height: 8px; width: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .online { background: var(--green); box-shadow: 0 0 5px var(--green); }
+        .bank-box { background: #fff9e6; border: 1px dashed var(--gold); padding: 10px; border-radius: 6px; font-size: 12px; margin: 10px 0; }
+        .disclaimer { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; padding: 15px; border-radius: 8px; font-size: 12px; margin-bottom: 20px; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size:22px; font-weight:bold;">NEXGEN <span style="color:var(--p)">P2P</span></div>
+    <div id="u-nav" class="hidden">
+        <span id="u-email" style="font-size:13px; margin-right:10px;"></span>
+        <button onclick="location.reload()" style="background:none; border:1px solid #444; color:white; cursor:pointer; padding:5px 10px; border-radius:4px;">Logout</button>
+    </div>
+</header>
+
+<div id="v-auth" style="max-width:380px; margin: 80px auto;" class="card">
+    <div class="disclaimer">
+        <b>🛡️ Security Notice:</b>
+        <ul style="margin:5px 0; padding-left:15px;">
+            <li>Never release crypto before confirming payment in your bank.</li>
+            <li>Do not trust "Pending" screenshots alone.</li>
+            <li>Admin will never ask for your password.</li>
+        </ul>
+    </div>
+    <h2 id="atitle" style="text-align:center;">Secure Login</h2>
+    <input type="email" id="ae" placeholder="Email Address">
+    <input type="password" id="ap" placeholder="Password" style="margin-top:15px;">
+    <button class="btn btn-p" onclick="handleAuth()" style="margin-top:20px;">Login</button>
+    <p onclick="toggleAuth()" style="text-align:center; color:var(--p); font-size:13px; cursor:pointer; margin-top:20px;">Register Account</p>
+</div>
+
+<div id="v-app" class="container hidden">
+    <div class="main">
+        <div id="v-admin" class="card hidden" style="border-top: 5px solid var(--red);">
+            <h3 style="color:var(--red); margin-top:0;">Admin: Multi-Wallet Management</h3>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:20px; font-size:11px;">
+                <div>SIDRA: <input id="adm-sidra"></div>
+                <div>USDT: <input id="adm-usdt"></div>
+                <div>BTC: <input id="adm-btc"></div>
+                <div>ETH: <input id="adm-eth"></div>
+            </div>
+            <button class="btn btn-p" onclick="saveAdminSettings()" style="margin-bottom:20px;">Update All Admin Wallets</button>
+            <table id="admin-table">
+                <thead><tr><th>Trader</th><th>Order</th><th>Status</th><th>Receipt</th></tr></thead>
+                <tbody id="admin-body"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Trade P2P</h3>
+            <div style="display:flex; gap:10px; margin-bottom:20px;">
+                <button onclick="setMode('BUY')" id="b-buy" class="btn" style="border:2px solid var(--green); background:#e6f9f0; color:var(--green);">BUY ASSETS</button>
+                <button onclick="setMode('SELL')" id="b-sell" class="btn" style="border:1px solid #ddd; background:none;">SELL ASSETS</button>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <div><label>Crypto</label>
+                    <select id="t-asset" onchange="calc()">
+                        <option value="SIDRA">SIDRA COIN</option>
+                        <option value="USDT">USDT (Tether)</option>
+                        <option value="BTC">BTC (Bitcoin)</option>
+                        <option value="ETH">ETH (Ethereum)</option>
+                    </select>
+                </div>
+                <div><label>Amount (USD)</label><input type="number" id="t-amt" oninput="calc()" placeholder="0.00"></div>
+            </div>
+            <div id="fee-info" style="font-size:12px; margin:15px 0; padding:12px; background:#f8f9fa; border-radius:6px;">Fee: $0.00 | Net: $0.00</div>
+            <button class="btn btn-p" onclick="doTrade()">Submit Order</button>
+        </div>
+
+        <div class="card">
+            <h3>Trade History</h3>
+            <table id="user-table">
+                <thead><tr><th>ID</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="user-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div id="chat-section" class="card hidden">
+            <h4>Chat: #<span id="active-id"></span></h4>
+            <div class="chat-box" id="chat-display"></div>
+            <div style="display:flex; gap:5px;"><input type="text" id="chat-input" placeholder="Type..."><button onclick="sendChat()" class="btn-action">Send</button></div>
+        </div>
+
+        <div class="card">
+            <h4>Online Merchants</h4>
+            <div id="presence-list"></div>
+        </div>
+        
+        <div class="card">
+            <h4>My Payout Bank Details</h4>
+            <textarea id="u-bank" placeholder="Bank: &#10;Acc: &#10;Name: "></textarea>
+            <button onclick="saveBank()" class="btn" style="margin-top:10px; background:var(--dark); color:white; font-size:12px;">Save Bank Details</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = "https://script.google.com/macros/s/AKfycbwyvz_QcIrJxeTR-Qu_xWMFNsZQ-wr-Pflx99rhXlwf0Su36xNGosLvEAdjwRC8Cetu/exec"; 
+    let session = { e: "", mode: "BUY", role: "USER", activeTrade: null };
+
+    function toggleAuth() { 
+        const t = document.getElementById('atitle');
+        t.innerText = t.innerText === "Secure Login" ? "Create Account" : "Secure Login";
+    }
+
+    async function handleAuth() {
+        const e = document.getElementById('ae').value, p = document.getElementById('ap').value;
+        if(document.getElementById('atitle').innerText === "Create Account") {
+            await fetch(API, {method:"POST", body: JSON.stringify({action:"signup", email:e, pass:p})});
+            alert("Registered!"); toggleAuth();
+        } else {
+            const res = await (await fetch(`${API}?action=login&e=${e}&p=${p}`)).json();
+            if(res.status === "success") {
+                session.e = e; session.role = res.role;
+                document.getElementById('v-auth').classList.add('hidden');
+                document.getElementById('v-app').classList.remove('hidden');
+                document.getElementById('u-nav').classList.remove('hidden');
+                document.getElementById('u-email').innerText = e;
+                document.getElementById('u-bank').value = res.bank || "";
+                if(res.role === "ADMIN") document.getElementById('v-admin').classList.remove('hidden');
+                loadTrades();
+                setInterval(loadTrades, 15000);
+            } else alert("Denied");
+        }
+    }
+
+    function setMode(m) {
+        session.mode = m;
+        document.getElementById('b-buy').style = m === "BUY" ? "border:2px solid var(--green); background:#e6f9f0; color:var(--green);" : "border:1px solid #ddd; background:none;";
+        document.getElementById('b-sell').style = m === "SELL" ? "border:2px solid var(--red); background:#fff1f0; color:var(--red);" : "border:1px solid #ddd; background:none;";
+        calc();
+    }
+
+    function calc() {
+        const amt = parseFloat(document.getElementById('t-amt').value) || 0;
+        const fee = amt * 0.02;
+        document.getElementById('fee-info').innerText = `Fee: $${fee.toFixed(2)} | Net: $${(amt - fee).toFixed(2)}`;
+    }
+
+    async function doTrade() {
+        const bank = document.getElementById('u-bank').value;
+        if(session.mode === "SELL" && !bank) return alert("Save bank details first.");
+        const d = { action: "submitTrade", email: session.e, crypto: document.getElementById('t-asset').value, amount: document.getElementById('t-amt').value, type: session.mode, bankUsed: bank };
+        await fetch(API, {method:"POST", body: JSON.stringify(d)});
+        loadTrades();
+    }
+
+    async function loadTrades() {
+        const res = await (await fetch(`${API}?action=getAdminData`)).json();
+        const trades = res.trades.slice(1).reverse();
+        const myTrades = trades.filter(t => t[2] === session.e);
+        const presence = await (await fetch(`${API}?action=getOnlineStatuses`)).json();
+        
+        if(session.role === "ADMIN") {
+            const w = res.settings.wallets;
+            document.getElementById('adm-sidra').value = w.SIDRA || "";
+            document.getElementById('adm-usdt').value = w.USDT || "";
+            document.getElementById('adm-btc').value = w.BTC || "";
+            document.getElementById('adm-eth').value = w.ETH || "";
+            
+            let ah = "";
+            trades.forEach(t => {
+                const img = t[11] ? `<img src="${t[11]}" onclick="window.open(this.src)" style="width:35px; border-radius:4px; cursor:pointer;">` : "None";
+                ah += `<tr><td>${t[2].split('@')[0]}</td><td>${t[9]} ${t[3]}</td><td>${t[6]}</td><td>${img}</td></tr>`;
+            });
+            document.getElementById('admin-body').innerHTML = ah;
+        }
+        
+        let h = "";
+        myTrades.forEach(t => {
+            let acts = `<button class="btn-action" onclick="openChat('${t[1]}')">Chat</button> `;
+            if(t[9] === "BUY" && t[6] === "Pending") {
+                acts += `<br><input type="file" id="f-${t[1]}" accept="image/*" style="font-size:10px; margin-top:5px;"><button class="btn-action" onclick="upRec('${t[1]}')">Upload Receipt</button>`;
+            }
+            if(t[9] === "SELL" && t[6] === "Awaiting Confirmation") {
+                acts += `<button class="btn-action" onclick="upStat('${t[1]}', 'Completed')">Release ${t[3]}</button>`;
+            }
+
+            let infoBox = "";
+            if(t[9] === "BUY") {
+                infoBox = `<div class="bank-box"><b>Send ${t[3]} to:</b><br>${t[7]} <button onclick="navigator.clipboard.writeText('${t[7]}'); alert('Copied')">Copy</button></div>`;
+            } else {
+                infoBox = `<div class="bank-box"><b>Bank for Cash:</b><br>${t[5]} <button onclick="navigator.clipboard.writeText('${t[5]}'); alert('Copied')">Copy</button></div>`;
+            }
+
+            h += `<tr><td>#${t[1]}</td><td><b>${t[9]} ${t[3]} ($${t[4]})</b>${infoBox}</td><td>${t[6]}</td><td>${acts}</td></tr>`;
+            if(session.activeTrade === t[1]) renderChat(t[10]);
+        });
+        document.getElementById('user-body').innerHTML = h || "No orders.";
+
+        let ph = "";
+        for(let u in presence) ph += `<div style="font-size:11px; margin-bottom:5px;"><span class="dot ${presence[u]}"></span> ${u}</div>`;
+        document.getElementById('presence-list').innerHTML = ph;
+    }
+
+    async function saveAdminSettings() {
+        const d = { action: "updateSettings", comm: 0.02, wallets: {
+            SIDRA: document.getElementById('adm-sidra').value,
+            USDT: document.getElementById('adm-usdt').value,
+            BTC: document.getElementById('adm-btc').value,
+            ETH: document.getElementById('adm-eth').value
+        }};
+        await fetch(API, {method:"POST", body: JSON.stringify(d)});
+        alert("Wallets Updated!");
+    }
+
+    async function upRec(id) {
+        const file = document.getElementById(`f-${id}`).files[0];
+        if(!file) return alert("Select file");
+        const r = new FileReader();
+        r.onload = async (e) => {
+            await fetch(API, {method:"POST", body: JSON.stringify({action:"uploadEasyReceipt", orderId:id, image:e.target.result, email:session.e})});
+            alert("Proof Sent!"); loadTrades();
+        };
+        r.readAsDataURL(file);
+    }
+
+    async function upStat(id, s) {
+        await fetch(API, {method:"POST", body: JSON.stringify({action:"updateTradeStatus", orderId:id, newStatus:s, email:session.e})});
+        loadTrades();
+    }
+
+    function openChat(id) {
+        session.activeTrade = id;
+        document.getElementById('chat-section').classList.remove('hidden');
+        document.getElementById('active-id').innerText = id;
+    }
+
+    function renderChat(chatStr) {
+        const chat = JSON.parse(chatStr || "[]");
+        let h = "";
+        chat.forEach(m => {
+            const side = m.sender === session.e ? "msg-me" : "msg-them";
+            h += `<div class="msg ${side}"><b>${m.sender.split('@')[0]}:</b> ${m.msg}</div>`;
+        });
+        const box = document.getElementById('chat-display');
+        box.innerHTML = h; box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat() {
+        const msg = document.getElementById('chat-input').value;
+        if(!msg) return;
+        await fetch(API, {method:"POST", body: JSON.stringify({action:"sendChat", orderId:session.activeTrade, email:session.e, msg:msg})});
+        document.getElementById('chat-input').value = "";
+        loadTrades();
+    }
+
+    async function saveBank() {
+        await fetch(API, {method:"POST", body: JSON.stringify({action:"saveBank", email:session.e, bankDetails:document.getElementById('u-bank').value})});
+        alert("Bank Saved");
+    }
+</script>
+</body>
+</html>
